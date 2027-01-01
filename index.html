@@ -71,7 +71,7 @@ details ul{margin:4px 0 0;padding-left:1.3em}details li{margin:3px 0}
 .fig{position:relative}.fig svg:focus:not(:focus-visible){outline:none}.fig svg:focus-visible{outline-offset:-3px}.fig svg{display:block;touch-action:pan-x pan-y;cursor:pointer}
 .fig text{font-family:inherit;fill:var(--ink)}.fig .how{fill:var(--sub);font-size:13px;paint-order:stroke;stroke:var(--bg);stroke-width:5px}.fig .q{fill:var(--pale)}.fig .mid{stroke:var(--sub);stroke-dasharray:3 4}.fig .fr{fill:none;stroke:var(--line)}.fig .col{stroke:var(--line)}.fig .grp{stroke:var(--sub)}
 .dot{fill:var(--c0);stroke:var(--bg);stroke-width:1.5}.c1{fill:var(--c1)}.c2{fill:var(--c2)}.c3{fill:var(--c3)}.dot:is(.g1,.g2,.g3,.g4,.g5){fill:var(--g)}.ink .q{fill:var(--g);fill-opacity:.13}.bg{fill:var(--g);fill-opacity:.055}.rg{fill:none;stroke:var(--ink);stroke-width:3}.rg.on{stroke:var(--acc);stroke-width:4}.size{fill:none;stroke:var(--sub);stroke-width:1.5}.dot.dim,.lb.dim{opacity:.14}
-.lb{font-size:12.5px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none}.lb.s{font-weight:500}
+.fig .tie{stroke:var(--ink);stroke-width:1.1}.lb{font-size:12.5px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none}.lb.s{font-weight:500}
 .cols{display:grid;height:84px;margin-bottom:4px}.cols span{font-size:13px;font-weight:700;text-align:center;border-bottom:2px solid var(--ink);margin:0 3px 4px;padding-bottom:2px}
 .cols button{word-break:keep-all;border:0;background:none;border-radius:8px;font-size:13px;line-height:1.25;min-height:52px;padding:3px 1px;font-weight:500}.cols button b{display:block;color:var(--acc);font-weight:700}
 .cols .no{color:var(--sub);font-weight:500}.ink .cols span{background:color-mix(in srgb,var(--g) 20%,var(--bg));border-bottom:3px solid var(--g);border-radius:7px 7px 0 0;padding-top:1px}
@@ -394,7 +394,7 @@ function draw(){
  const pk=S.pick[S.mode];
  const boxes=[],lab=[],mean=[];
  // the dotted lines are named where no circle is in the way
- const free=(x,y,w)=>!pts.some(p=>Math.hypot(Math.max(x-p.x,0,p.x-x-w),Math.max(y-13-p.y,0,p.y-y-3))<p.rr+1),name=(a,A)=>{const t=wide||th?a.av:a.av.split('（')[0],w=[...t].reduce((n,c)=>n+(c<'\u3000'?7:12),0),q=A.find(q=>q[0]+w<W&&free(...q,w))||A[0];boxes.push([q[0]-3,q[1]-13,q[0]+w+3,q[1]+4]);mean.push([...q,t])};
+ const free=(x,y,w)=>!pts.some(p=>Math.hypot(Math.max(x-p.x,0,p.x-x-w),Math.max(y-13-p.y,0,p.y-y-3))<p.rr+1),name=(a,A)=>{const t=wide||th?a.av:a.av.split('（')[0],w=[...t].reduce((n,c)=>n+(c<'\u3000'?7:12),0),q=A.find(q=>q[0]+w<W&&free(...q,w)&&!boxes.some(b=>q[0]-9<b[2]&&b[0]<q[0]+w+9&&q[1]-13<b[3]&&b[1]<q[1]+4))||(boxes.length?null:A[0]);if(!q)return;boxes.push([q[0]-3,q[1]-13,q[0]+w+3,q[1]+4]);mean.push([...q,t])};
  for(let a=0;a<W-80;a+=W>room?330:W)name(AY,Array.from({length:24},(_,i)=>[a+6+i%12*22,i<12?my-5:my+15]));
  if(!th)name(AX,Array.from({length:12},(_,i)=>[mx+6,16+i*16]));
  // one short line in the empty top left corner says how to read a circle; it is left out where circles are
@@ -402,17 +402,43 @@ function draw(){
  const gap=(b,c)=>Math.hypot(Math.max(b[0]+3-c.x,0,c.x-b[2]+3),Math.max(b[1]+1-c.y,0,c.y-b[3]+2))-c.rr;
  const pri=p=>(p.id===S.sel?3e6:0)+(pk.includes(p.id)?1e6:0)+p.n,top=pts[0];let left=wide?(th?34:18):th?18:7;
  // all places where the name of a circle can stand, the best first: above, below, right, left, then the corners between them
+ // where a name would end right on a line between two groups of themes, it steps aside
+ const gl=th?GRP.slice(1).map(g=>C.indexOf(g[1][0])*cw):[],clear=(x,t,an)=>{const w=[...t.trim()].reduce((a,c)=>a+(c===' '?3.5:c<'\u3000'?7.6:12.5),0),a=x-(an==='start'?0:an==='end'?w:w/2);for(const g of gl){if(a>g-3&&a<g+4)return an==='end'?g-5-a:g+4-a;const z=a+w;if(z>g-4&&z<g+3)return an==='start'?g+5-z:g-4-z}return 0};
  const hit=(b,c)=>b[0]<c[2]&&c[0]<b[2]&&b[1]<c[3]&&c[1]<b[3],spots=p=>{if(p.sp)return p.sp;const must=p.must,w=[...p.s].reduce((a,c)=>a+(c<'\u3000'?7.2:12.7),0),R=[];
   const gi=th?GRP.findIndex(g=>g[1].includes(p.c<0?'':C[p.c])):-1,gx=th?[C.indexOf(GRP[gi][1][0])*cw-9,(C.indexOf(GRP[gi][1][0])+GRP[gi][1].length)*cw+9]:[0,W];
   const e=p.rr*.72,MID=[[0,-p.rr-5,'middle'],[0,p.rr+14,'middle'],[p.rr+4,4,'start'],[-p.rr-4,4,'end']],COR=[[e+6,-e,'start'],[e+6,e+9,'start'],[-e-6,-e,'end'],[-e-6,e+9,'end']];
-  for(const loose of must?[0,1]:[0])for(const[own,A]of th?[[1,MID],[0,MID],[1,COR],[0,COR]]:[[0,MID],[0,COR]])for(const[ox,oy,an]of A){let x=p.x+ox;const y=p.y+oy;if(an==='middle')x=Math.max(w/2+3,Math.min(W-w/2-3,x));const x0=an==='start'?x:an==='end'?x-w:x-w/2,b=[x0-3,y-12,x0+w+3,y+4];
-   if(own&&(b[0]<gx[0]||b[2]>gx[1])||b[0]<0||b[2]>W||b[1]<1||b[3]>H-1||boxes.some(c=>hit(b,c))||(!loose&&(()=>{const own=gap(b,p);return pts.some(q=>{if(q===p)return false;const g=gap(b,q);return g<2||g<own-1})})()))continue;R.push({x,y,an,b})}
+  for(const loose of must?[0,1]:[0])for(const[own,A]of th?[[1,MID],[0,MID],[1,COR],[0,COR]]:[[0,MID],[0,COR]])for(const[ox,oy,an]of A){let x=p.x+ox;const y=p.y+oy;if(an==='middle')x=Math.max(w/2+3,Math.min(W-w/2-3,x));x+=clear(x,p.s,an);const x0=an==='start'?x:an==='end'?x-w:x-w/2,b=[x0-3,y-12,x0+w+3,y+4];
+   if(own&&(b[0]<gx[0]||b[2]>gx[1])||b[0]<0||b[2]>W||b[1]<1||b[3]>H-1||boxes.some(c=>hit(b,c))||(!loose&&(()=>{const own=gap(b,p);return pts.some(q=>{if(q===p)return false;const g=gap(b,q);return g<2||g<own+(A===COR?3:-1)})})()))continue;R.push({x,y,an,b})}
   return p.sp=R};
  const set=[],miss=[],fits=(l,but)=>!set.some(q=>q!==but&&hit(l.b,q.at.b));
- for(const p of[...pts].sort((a,b)=>pri(b)-pri(a))){if(S.quad&&p.z!==S.quad)continue;p.bold=pri(p)>=1e6;p.must=p.bold||p===top;if(!left&&!p.must)break;p.s=small(p.r);p.at=spots(p).find(l=>fits(l));if(!p.at){if(miss.length<12)miss.push(p);continue}set.push(p);if(!p.must)left--}
+ const row=[...pts].sort((a,b)=>pri(b)-pri(a)).filter(p=>!S.quad||p.z===S.quad);let nx=0;
+ // the biggest circles come first; one without a free place keeps its turn until the lines have been tried
+ for(;nx<row.length;nx++){const p=row[nx];p.bold=pri(p)>=1e6;p.must=p.bold||p===top;if(!left&&!p.must)break;p.s=small(p.r);p.at=spots(p).find(l=>fits(l));if(p.at)set.push(p);else if(miss.length<12)miss.push(p);else continue;if(!p.must)left--}
  // a name that found no place gets one if a single other name can move out of its way
- for(const p of miss){if(!left&&!p.must)break;fix:for(const l of spots(p)){const B=set.filter(q=>hit(l.b,q.at.b));if(B.length!==1)continue;for(const m of spots(B[0]))if(!hit(m.b,l.b)&&fits(m,B[0])){B[0].at=m;p.at=l;set.push(p);if(!p.must)left--;break fix}}}
- for(const{at:l,bold,s}of set)lab.push(`<text class="lb${bold?'':' s'}" x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}" text-anchor="${l.an}">${h(s)}</text>`);
+ for(const p of miss){fix:for(const l of spots(p)){const B=set.filter(q=>hit(l.b,q.at.b));if(B.length!==1)continue;for(const m of spots(B[0]))if(!hit(m.b,l.b)&&fits(m,B[0])){B[0].at=m;p.at=l;set.push(p);break fix}}}
+ // the rest stand a little away, tied to their circle by a line that touches no other circle, name or line; names already there may move, in turn, to make room
+ const cuts=(u,v,b)=>{let t0=0,t1=1;for(const[p0,d,lo,hi]of[[u[0],v[0]-u[0],b[0],b[2]],[u[1],v[1]-u[1],b[1],b[3]]]){if(!d){if(p0<lo||p0>hi)return false;continue}let a=(lo-p0)/d,c=(hi-p0)/d;if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return false}return true},
+  off=(u,v,q)=>{const dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,((q.x-u[0])*dx+(q.y-u[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(u[0]+t*dx-q.x,u[1]+t*dy-q.y)-q.rr},side=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),
+  ends=(t,b)=>cuts(...t,b)||Math.hypot(Math.max(b[0]-t[1][0],0,t[1][0]-b[2]),Math.max(b[1]-t[1][1],0,t[1][1]-b[3]))<7.5,
+  clash=(a,c)=>hit(a.b,c.b)||a.tie&&ends(a.tie,c.b)||c.tie&&ends(c.tie,a.b)||a.tie&&c.tie&&side(...a.tie,c.tie[0])*side(...a.tie,c.tie[1])<0&&side(...c.tie,a.tie[0])*side(...c.tie,a.tie[1])<0,
+  wd=t=>[...t].reduce((a,c)=>a+(c<'\u3000'?7.2:12.7),0);
+ const tied=p=>{if(p.tc)return p.tc;const R=[],near=pts.filter(q=>q!==p&&Math.abs(q.x-p.x)<260&&Math.abs(q.y-p.y)<120),T=[[p.s]];
+  // a long name may take two lines, broken after the university, after a middle dot, or between two words in katakana
+  if(wd(p.s)>110)for(const m of p.s.matchAll(/ |・|システム(?=デザイン)/g)){const k=m.index+m[0].length;if(k<p.s.length)T.push([p.s.slice(0,k),p.s.slice(k)])}
+  for(let g=0;g<24;g++){const f=g*Math.PI/12,u=[p.x+p.rr*Math.cos(f),p.y+p.rr*Math.sin(f)];if(near.some(q=>Math.hypot(u[0]-q.x,u[1]-q.y)<q.rr+1.5))continue;
+   for(const L of[10,16,24,34,46,60])for(const tw of[0,-35,35]){const e=f+tw*Math.PI/180,cx=Math.cos(e),v=[u[0]+L*cx,u[1]+L*Math.sin(e)];const lo=Math.min(u[0],v[0])-2,hi=Math.max(u[0],v[0])+2,up=Math.min(u[1],v[1])-2,dn=Math.max(u[1],v[1])+2;if(near.some(q=>q.x+q.rr>lo&&q.x-q.rr<hi&&q.y+q.rr>up&&q.y-q.rr<dn&&off(u,v,q)<1.5)||boxes.some(b=>cuts(u,v,b)))continue;
+    for(const t of T)for(const o of Math.abs(cx)>.3?[0,-5,5]:[0]){const w=Math.max(...t.map(wd)),n=t.length,an=cx>.3?'start':cx<-.3?'end':'middle',x1=an==='start'?v[0]+4:an==='end'?v[0]-4:v[0],x=x1+clear(x1,t.length>1&&wd(t[1])>wd(t[0])?t[1]:t[0],an),y=an==='middle'?(Math.sin(e)<0?v[1]-5-(n-1)*13:v[1]+13):v[1]+4+o-(n-1)*6.5,x0=an==='start'?x:an==='end'?x-w:x-w/2,b=[x0-3,y-10-n,x0+w+3,y+2+n+(n-1)*13];
+     if(Math.abs(x-x1)>3||b[0]<0||b[2]>W||b[1]<1||b[3]>H-1||boxes.some(c=>hit(b,c))||gap(b,p)<4||near.some(q=>q.x>b[0]-q.rr-1&&q.x<b[2]+q.rr+1&&q.y>b[1]-q.rr-3&&q.y<b[3]+q.rr+3&&gap(b,q)<3))continue;R.push({x,y,an,b,t,tie:[u,v],k:L+Math.abs(tw)/8+Math.abs(o)/2+Math.abs(x-x1)+(n-1)*12})}}}
+  const seen=new Set();return p.tc=R.sort((a,b)=>a.k-b.k).filter(l=>{const k=[l.t.length,l.an,Math.round(l.x/7),Math.round(l.y/3)].join();return!seen.has(k)&&seen.add(k)}).slice(0,90)};
+ let tries=15000;const back=was=>{set.length=0;for(const[q,a]of was){q.at=a;set.push(q)}},settle=(p,deep)=>{for(const l of[...spots(p),...tied(p)]){if(--tries<0)return false;const B=set.filter(q=>clash(l,q.at));if(B.length>(deep?2:0))continue;const was=set.map(q=>[q,q.at]);
+   for(const q of B)set.splice(set.indexOf(q),1);p.at=l;set.push(p);if(B.every(q=>settle(q,deep-1)))return true;back(was);p.at=null}return false};
+ for(const deep of[0,1,2])for(const p of miss)if(!p.at)settle(p,deep);
+ // a name that was pushed aside goes back as near as it can
+ for(const q of set)if(q.at.tie)q.at=[...spots(q),...tied(q)].find(l=>!set.some(c=>c!==q&&clash(l,c.at)))||q.at;
+ left+=miss.filter(p=>!p.at&&!p.must).length;for(;left>0&&nx<row.length;nx++){const p=row[nx];p.s=small(p.r);p.at=spots(p).find(l=>!set.some(q=>clash(l,q.at)));if(p.at){set.push(p);left--}}
+ const ties=set.flatMap(q=>q.at.tie?[q.at.tie]:[]);
+ for(const[u,v]of ties)lab.push(`<line class="tie" x1="${u[0].toFixed(1)}" y1="${u[1].toFixed(1)}" x2="${v[0].toFixed(1)}" y2="${v[1].toFixed(1)}"/>`);
+ for(const{at:l,bold,s}of set)lab.push(`<text class="lb${bold?'':' s'}" x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}" text-anchor="${l.an}">${l.t?.[1]?l.t.map((t,i)=>`<tspan x="${l.x.toFixed(1)}"${i?' dy="13"':''}>${h(t)}</tspan>`).join(''):h(s)}</text>`);
  const Q=th?(i=>i<0?null:[i*cw,0,cw,H])(C.indexOf(S.quad)):{tl:[0,0,mx,my],tr:[mx,0,W-mx,my],bl:[0,my,mx,H-my],br:[mx,my,W-mx,H-my]}[S.quad];
  svg.innerHTML=(ink?GRP.map(g=>{const x=C.indexOf(g[1][0])*cw,w=g[1].length*cw;return`<rect class="bg g${g[2]}" x="${x}" y="0" width="${w}" height="${H}"/><rect class="bg g${g[2]}" x="${x}" y="0" width="${w}" height="${my}"/>`}).join(''):`<rect class="up" x="0" y="0" width="${W}" height="${my}"/>`)+(Q?`<rect class="q${ink?' '+hue(S.quad):''}" x="${Q[0]}" y="${Q[1]}" width="${Q[2]}" height="${Q[3]}"/>`:'')+`<rect class="fr" x=".5" y=".5" width="${W-1}" height="${H-1}"/>`+C.slice(1).map((t,i)=>`<line class="col${GRP.some(g=>g[1][0]===t)?' grp':''}" x1="${(i+1)*cw}" x2="${(i+1)*cw}" y1="0" y2="${H}"/>`).join('')+(th?'':`<line class="mid" x1="${mx}" x2="${mx}" y1="0" y2="${H}"/>`)+`<line class="mid" y1="${my}" y2="${my}" x1="0" x2="${W}"/>`+pts.map(p=>`<circle class="dot ${tint(p.r)}${S.quad&&p.z!==S.quad?' dim':''}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.rr.toFixed(1)}"/>`).join('')+pts.filter(p=>p.id===S.sel||pk.includes(p.id)).map(p=>`<circle class="rg${pk.includes(p.id)?' pk':''}${p.id===S.sel?' on':''}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.rr.toFixed(1)}"/>`).join('')+(room4?how.map((t,i)=>`<text class="how" x="10" y="${20+i*18}">${t}</text>`).join(''):'')+mean.map(([x,y,t])=>`<text class="av" x="${x}" y="${y}">${h(t)}</text>`).join('')+lab.join('');
  const c={};pts.forEach(p=>c[p.z]=(c[p.z]||0)+1);
